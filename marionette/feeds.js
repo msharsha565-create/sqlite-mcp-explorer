@@ -24,34 +24,36 @@
     async json(url) {
       const c = new AbortController(), k = setTimeout(() => c.abort(), 9000);
       try {
-        const r = await this.fetch(url, { signal: c.signal });
+        const r = await this.fetch(url, { signal: c.signal, cache: 'no-store' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return await r.json();
       } finally { clearTimeout(k); }
     }
-    async discover() {
-      const got = await Promise.allSettled(['trending_pools', 'new_pools'].map(k => this.json(`${GECKO}/${k}?page=1`)));
-      let ids = got.flatMap(r => r.status === 'fulfilled' ? (r.value.data || []).map(d => d.attributes?.address) : []);
-      if (!ids.length) { // GeckoTerminal is down or rate limited: use DexScreener's own list
-        const top = await this.json(`${DEX}/token-boosts/top/v1`);
-        const mints = top.filter(x => x.chainId === 'solana').slice(0, 30).map(x => x.tokenAddress);
-        const best = new Map();
-        if (mints.length) for (const d of await this.json(`${DEX}/tokens/v1/solana/${mints.join(',')}`)) {
-          const k = d.baseToken?.address, o = best.get(k);
-          if (!o || num(d.liquidity?.usd) > num(o.liquidity?.usd)) best.set(k, d);
-        }
-        ids = [...best.values()].map(d => d.pairAddress);
+    async gecko(kind) { return ((await this.json(`${GECKO}/${kind}?page=1`)).data || []).map(d => d.attributes?.address); }
+    async promoted() { // DexScreener's own list: the deepest pool of each token
+      const top = await this.json(`${DEX}/token-boosts/top/v1`);
+      const mints = top.filter(x => x.chainId === 'solana').slice(0, 30).map(x => x.tokenAddress), best = new Map();
+      if (mints.length) for (const d of await this.json(`${DEX}/tokens/v1/solana/${mints.join(',')}`)) {
+        const k = d.baseToken?.address, o = best.get(k);
+        if (!o || num(d.liquidity?.usd) > num(o.liquidity?.usd)) best.set(k, d);
       }
+      return [...best.values()].map(d => d.pairAddress);
+    }
+    // Three lists, so one being rate limited doesn't leave the bot blind. Returns false if any is missing.
+    async discover() {
+      const got = await Promise.allSettled([this.gecko('trending_pools'), this.promoted(), this.gecko('new_pools')]);
+      const ids = got.flatMap(r => r.status === 'fulfilled' ? r.value.filter(Boolean) : []);
       if (!ids.length) throw new Error('No pools found');
-      this.ids = [...new Set([...ids.filter(Boolean), ...this.ids])].slice(0, 80);
+      this.ids = [...new Set([...ids, ...this.ids])].slice(0, 90);
+      return got.every(r => r.status === 'fulfilled');
     }
     async poll(held) {
       const t0 = Date.now();
       if (t0 - this.found > 60e3) {
-        try { await this.discover(); this.found = t0; }
+        try { this.found = await this.discover() ? t0 : t0 - 35e3; } // a missing list is retried sooner
         catch (e) { if (!this.ids.length && !held.length) throw e; this.found = t0 - 30e3; }
       }
-      const ids = [...new Set([...held, ...this.ids])].slice(0, 90), jobs = [];
+      const ids = [...new Set([...held, ...this.ids])].slice(0, 120), jobs = [];
       for (let k = 0; k < ids.length; k += 30) jobs.push(this.json(`${DEX}/latest/dex/pairs/solana/${ids.slice(k, k + 30).join(',')}`));
       const sent = Date.now(), res = await Promise.allSettled(jobs), t = Date.now();
       if (res.every(r => r.status === 'rejected')) throw res[0]?.reason || new Error('No quotes');

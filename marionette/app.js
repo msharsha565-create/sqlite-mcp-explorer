@@ -69,7 +69,7 @@
   function render() {
     dirty = false;
     const s = eng.s, st = eng.stats(), t = now(), P = [...eng.pools.values()];
-    if (!sel || !eng.pools.has(sel)) sel = heldIds()[0] || s.trades.find(x => eng.pools.has(x.id))?.id || P.sort((a, b) => b.vol1 - a.vol1)[0]?.id || null;
+    if (!sel || !eng.pools.has(sel)) sel = heldIds()[0] || s.trades.find(x => eng.pools.has(x.id))?.id || P.sort((a, b) => !!verdict(a) - !!verdict(b) || b.vol1 - a.vol1)[0]?.id || null;
     document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
     document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.speed === speed));
     document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.tf === tf));
@@ -132,7 +132,7 @@
     const key = sel + tf;
     if (mode === 'live' && (barsFor !== key || t - bars?.t > 60e3)) {
       if (barsFor !== key) bars = null; barsFor = key; const my = key; bars = { t, d: bars?.d };
-      feed.candles(sel, tf).then(d => { if (barsFor === my) { bars = { t, d }; dirty = true; } }).catch(() => { /* chart falls back to the quotes seen so far */ });
+      feed.candles(sel, tf).then(d => { if (barsFor === my) { bars = { t, d }; dirty = true; } }).catch(() => { delete feed.bars?.[my]; if (barsFor === my) bars.t = t - 45e3; /* retry in 15 seconds; until then the chart uses quotes seen so far */ });
     }
     chart(p, s);
   }

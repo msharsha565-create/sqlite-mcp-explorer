@@ -19,8 +19,9 @@ To put it online, upload this folder to any static host.
 
 ## Data
 
-- **Live**: Solana pools, straight from the browser, no API key. DexScreener gives quotes (every
-  5 seconds); GeckoTerminal gives pool discovery (every minute) and candles.
+- **Live**: Solana pools, straight from the browser, no API key. DexScreener gives quotes (asked for
+  every 5 seconds, but cached on its side for up to 30) and promoted coins; GeckoTerminal gives
+  trending pools, new pools and candles, and is rate limited, so a chart may take a minute to fill.
 - **Simulated**: an invented market, used when live data can't be reached or when chosen. The page
   always says which one is showing. Its trends persist for about 20 minutes, which flatters
   trend-following strategies, so its results say nothing about real profit.
