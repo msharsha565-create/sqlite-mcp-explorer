@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Marionette</title>
+<meta name="claude:search" content="A live paper-trading desk where a two-handed robot puppeteer holds memecoin positions on strings, one per finger. Each finger is a different trading strategy with its own play-money wallet. Shows live positions, new pools, candlestick chart, profit by finger and coin, orders, rules and trade history. White dashboard with green and red figures.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ten trading strategies on ten fingers, paper trading Solana pools in real time.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23fff' stroke='%23111' stroke-width='4'/%3E%3Cpath d='M9 17h5M18 17h5' stroke='%23111' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header>
+  <a class="brand" href="#strings"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#fff" stroke="#15181c" stroke-width="4"/><path d="M9 17h5M18 17h5" stroke="#15181c" stroke-width="2.5"/></svg>Marionette</a>
+  <nav aria-label="Views"><a href="#strings">Strings</a><a href="#pools">Pools</a><a href="#wallets">Wallets</a><a href="#rules">Rules</a><a href="#history">History</a></nav>
+  <div class="status">
+    <span id="clock"></span>
+    <span class="seg" id="speed" role="group" aria-label="Simulation speed"><button data-speed="1">1×</button><button data-speed="5">5×</button><button data-speed="20">20×</button><button data-speed="60">60×</button></span>
+    <span class="seg" role="group" aria-label="Market source"><button data-mode="live">Live</button><button data-mode="sim">Simulated</button></span>
+    <button id="run" class="btn"></button>
+  </div>
+</header>
+<p id="notice" role="status" hidden></p>
+<main>
+<section id="v-strings">
+  <div class="band">
+    <div class="bal"><span id="ballabel"></span><strong id="bal"></strong><b id="balchg"></b></div>
+    <div class="eq"><canvas id="eq" role="img" aria-label="Balance over time"></canvas></div>
+    <dl id="kpis"></dl>
+  </div>
+  <div class="panel stagewrap">
+    <h2>Live positions <small>card height shows profit</small><span id="held"></span></h2>
+    <div class="scroll" id="stagescroll"><div id="stage"><canvas id="puppet" aria-hidden="true"></canvas><div id="cards"></div><div class="strip"><span>New pools</span><div id="strip"></div></div></div></div>
+  </div>
+  <div class="grid">
+    <div class="panel"><div id="coinhead"></div>
+      <div class="tools"><span class="seg" id="tf" role="group" aria-label="Candle size"><button data-tf="1">1m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button></span><span class="key"><i style="background:var(--amber)"></i>MA 7 <i style="background:var(--blue)"></i>MA 20</span><span id="ohlc"></span></div>
+      <div class="chartrow"><canvas id="chart" role="img" aria-label="Price candles"></canvas><div id="depth"></div></div></div>
+    <div class="panel"><h2>By finger <span>closed P&amp;L</span></h2><div id="fingers"></div></div>
+    <div class="panel"><h2>Coins this session <span>open and closed P&amp;L</span></h2><div id="coins"></div></div>
+    <div class="panel"><h2>Orders <span id="filled"></span></h2><div id="orders"></div></div>
+  </div>
+</section>
+<section id="v-pools" hidden><h1>Pools</h1><p class="lead">Every pool being watched, and whether it passes the safety rules.</p>
+  <div class="tools"><input id="q" type="search" placeholder="Find a coin" aria-label="Find a coin"><label class="check"><input type="checkbox" id="okonly"> Only pools that pass</label></div><div class="panel scroll" id="pooltable"></div></section>
+<section id="v-wallets" hidden><h1>Wallets</h1><p class="lead">Each finger trades its own play-money wallet, so one bad strategy can’t spend another’s balance.</p><div id="walletgrid"></div></section>
+<section id="v-rules" hidden><h1>Rules</h1><p class="lead">Changes apply from the next quote. A new starting deposit applies after a reset.</p>
+  <form id="form"><div class="fields" id="globals"></div><div class="panel scroll" id="ruletable"></div></form>
+  <div class="tools"><button class="btn" id="defaults">Restore default rules</button><button class="btn danger" id="reset">Reset all wallets</button><span id="ruleinfo" role="status"></span></div>
+  <h2>How this works</h2>
+  <ul class="notes"><li>All money here is paper money. Nothing connects to a real wallet and no real order is ever sent.</li>
+  <li>Live quotes come from DexScreener, refreshed every 5 seconds. Pool discovery and candles come from GeckoTerminal.</li>
+  <li>Every fill pays a 0.3% fee plus an estimated price impact from the pool’s liquidity. Real trades would also face network fees, failed transactions and bots trading ahead of you.</li>
+  <li>The simulated market is invented. Its trends last about 20 minutes, which flatters trend-following fingers, so its results say nothing about real profit.</li>
+  <li>The bot runs while this page is open. Live wallets are saved in this browser.</li></ul></section>
+<section id="v-history" hidden><h1>History</h1><p class="lead" id="histlead"></p>
+  <div class="tools"><select id="hf" aria-label="Finger"></select><select id="hr" aria-label="Result"><option value="">Wins and losses</option><option value="w">Wins</option><option value="l">Losses</option></select><button class="btn" id="csv">Copy as CSV</button></div><div class="panel scroll" id="histtable"></div></section>
+</main>
+<footer>Paper trading only. Not financial advice.</footer>
+<div id="tip" hidden></div>
+<script src="engine.js"></script><script src="feeds.js"></script><script src="puppet.js"></script><script src="app.js"></script>
+</body></html>
